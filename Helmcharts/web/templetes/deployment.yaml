@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ printf "%s-web" .Release.Name }}
+  labels:
+    app: web
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app
+                    operator: In
+                    values:
+                      - web
+              topologyKey: "kubernetes.io/hostname"
+      containers:
+        - name: web
+          image: "{{ .Values.image.repo }}:{{ .Values.image.version }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 80
+          volumeMounts:
+            - name: web-config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+          {{- if .Values.enableTLS }}
+            - name: tls-secret
+              mountPath: /etc/nginx/tls
+              readOnly: true
+          {{- end }}
+      volumes:
+        - name: web-config
+          configMap:
+            name: {{ printf "%s-web-config" .Release.Name }}
+          {{- if .Values.enableTLS }}
+        - name: tls-secret
+          secret:
+            secretName: {{ .Values.tlsSecretName }}
+          {{- end }}
