@@ -1,57 +1,30 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: {{ include "fullname" . | default (printf "%s-web" .Release.Name) }}-nginx-config
+  name: {{ printf "%s-web-config" .Release.Name }}
 data:
   nginx.conf: |
-    user  nginx;
-    worker_processes  auto;
-    error_log  /var/log/nginx/error.log warn;
-    pid        /var/run/nginx.pid;
-
-    events {
-      worker_connections 1024;
-    }
+    worker_processes 1;
+    events { worker_connections 1024; }
 
     http {
-      include       mime.types;
-      default_type  application/octet-stream;
-      sendfile        on;
-      keepalive_timeout  65;
-
-      # Upstream block (populated from values)
       upstream backend {
       {{- range .Values.upstreamServers }}
-        server {{ . }};
+          server {{ . }};
       {{- end }}
       }
 
-      # Basic proxy settings
-      proxy_set_header Host $host;
-      proxy_set_header X-Real-IP $remote_addr;
-      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-      proxy_set_header X-Forwarded-Proto $scheme;
-
       server {
-        {{- if .Values.enableTLS }}
-        listen {{ .Values.service.httpsPort }};
-        ssl on;
-        ssl_certificate /etc/nginx/tls/tls.crt;
-        ssl_certificate_key /etc/nginx/tls/tls.key;
-        # Recommended TLS settings (can be adjusted)
-        ssl_protocols TLSv1.2 TLSv1.3;
-        ssl_prefer_server_ciphers on;
-        {{- else }}
-        listen {{ .Values.service.httpPort }};
-        {{- end }}
+      {{- if .Values.enableTLS }}
+          listen 443 ssl;
+          ssl_certificate /etc/nginx/tls/tls.crt;
+          ssl_certificate_key /etc/nginx/tls/tls.key;
+      {{- else }}
+          listen 80;
+      {{- end }}
 
-        server_name {{ default "_" .Values.ingress.host }};
-
-        location / {
-          proxy_pass http://backend;
-          proxy_connect_timeout 5s;
-          proxy_read_timeout 60s;
-          proxy_send_timeout 60s;
-        }
+          location / {
+              proxy_pass http://backend;
+          }
       }
     }
