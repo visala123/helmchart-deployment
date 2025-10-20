@@ -3,32 +3,12 @@ kind: Service
 metadata:
   name: web
   labels:
-    service: web
+    app: web
 spec:
-  selector:
-    service: web
+  type: LoadBalancer
   ports:
     - name: http
-      port: {{ .Values.service.httpPort | default 80 }}
-      targetPort: {{ .Values.service.httpPort | default 80 }}
-    {{- if .Values.enableTLS }}
-    - name: https
-      port: {{ .Values.service.httpsPort | default 443 }}
-      targetPort: {{ .Values.service.httpsPort | default 443 }}
-    {{- end }}
-  {{- if .Values.nodeport }}
-  type: NodePort
-  {{- else }}
-  type: ClusterIP
-  {{- end }}
----
-{{ if .Values.ocCreateRoute }}
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  name: web
-spec:
-  to:
-    kind: Service
-    name: web
-{{- end }}
+      port: 80
+      targetPort: 80
+  selector:
+    app: web
