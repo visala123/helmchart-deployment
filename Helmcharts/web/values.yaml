@@ -1,0 +1,61 @@
+image:
+  repo: <aws_account_id>.dkr.ecr.<region>.amazonaws.com
+  version: latest
+  pullPolicy: IfNotPresent
+
+# EUM (kept in place, optional)
+eum:
+  key: null
+  url: https://eum-eu-west-1.instana.io
+
+# Pod Security Policy
+psp:
+  enabled: false
+
+# existing flags
+nodeport: false
+openshift: false
+ocCreateRoute: false
+
+########################################
+# New fields for HA nginx
+replicaCount: 3
+
+# Upstream backend servers for nginx upstream block
+upstreamServers:
+  - "backend1.example.com:80"
+  - "backend2.example.com:80"
+  - "backend3.example.com:80"
+
+# TLS toggle for nginx (true => HTTPS enabled in nginx; false => HTTP only)
+enableTLS: true
+
+# TLS secret to mount into nginx pod when enableTLS: true
+# The secret should contain tls.crt and tls.key (k8s tls Secret)
+tlsSecretName: nginx-tls-secret
+
+# Ingress host (optional) - used to populate ingress.rules.host and ingress.tls.hosts
+ingress:
+  enabled: true
+  host: example.com
+
+# service ports (default)
+service:
+  httpPort: 80
+  httpsPort: 443
+
+# Per-workload affinity/nodeSelector/tolerations (preserves your previous structure)
+cart: {}
+catalogue: {}
+dispatch: {}
+mongodb: {}
+mysql: {}
+payment:
+  gateway: null
+rabbitmq: {}
+ratings: {}
+redis:
+  storageClassName: gp2
+shipping: {}
+user: {}
+web: {}
